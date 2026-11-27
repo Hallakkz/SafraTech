@@ -1,0 +1,13 @@
+# Tema claro do SafraTech (verde-escuro, branco, dourado e cinza-claro).
+# Os detalhes visuais ficam em utils/tema.py; aqui só as cores-base dos componentes do Streamlit.
+[theme]
+base = "light"
+primaryColor = "#0F3A1D"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F2EF"
+textColor = "#1D261E"
+
+[theme.sidebar]
+backgroundColor = "#0F3A1D"
+secondaryBackgroundColor = "#1E5631"
+textColor = "#FFFFFF"

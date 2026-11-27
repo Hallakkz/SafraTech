@@ -25,15 +25,15 @@ _FAVORAVEL = re.compile(r"adequad|preferid|boa fertilidade|alvo|sem problemas|al
 
 CSS_EXTRA = """
 <style>
-.st-chip {display:inline-block;padding:0.15rem 0.6rem;border:1px solid;border-radius:14px;font-size:0.78rem;
-          font-family:'Inter',sans-serif;color:#e8f5e9;white-space:nowrap}
-.st-card {background:linear-gradient(135deg,#0d2a1a,#133d26);border:1px solid #1e5c35;border-radius:16px;
-          padding:0.9rem 1.1rem;margin-bottom:0.6rem;box-shadow:0 4px 24px rgba(0,0,0,0.35)}
-.st-card h4 {font-family:'Syne',sans-serif;color:#a5d6a7;margin:0 0 0.3rem 0;font-size:1rem}
-.st-card .valor {font-family:'Syne',sans-serif;color:#69f0ae;font-size:1.35rem;font-weight:700}
-.st-card .meta {color:#81c784;font-size:0.78rem}
-.st-origem {display:inline-block;font-size:0.72rem;letter-spacing:0.05em;padding:0.1rem 0.5rem;border-radius:10px;
-            border:1px solid #388e3c;color:#b9f6ca;margin-right:0.3rem}
+.st-chip {display:inline-block;padding:0.15rem 0.6rem;border:1px solid;border-radius:14px;font-size:0.8rem;
+          color:#1D261E;white-space:nowrap}
+.st-card {background:#FFFFFF;border:1px solid #E4E6E1;border-radius:16px;
+          padding:0.9rem 1.1rem;margin-bottom:0.6rem;box-shadow:0 2px 10px rgba(16,40,20,0.05)}
+.st-card h4 {color:#0F3A1D !important;margin:0 0 0.3rem 0;font-size:1.02rem}
+.st-card .valor {color:#0F3A1D;font-size:1.35rem;font-weight:700}
+.st-card .meta {color:#5B625B;font-size:0.8rem}
+.st-origem {display:inline-block;font-size:0.74rem;letter-spacing:0.04em;padding:0.1rem 0.5rem;border-radius:10px;
+            border:1px solid #E0AE33;color:#0F3A1D;background:#FBF3DD;margin-right:0.3rem}
 </style>
 """
 
@@ -54,10 +54,11 @@ def grafico(fig):
 
 
 def layout_escuro(fig, altura: int = 360):
-    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(13,34,24,0.6)", font=dict(color="#c8e6c9", family="Inter"),
+    """Aparência padrão dos gráficos (nome mantido por compatibilidade; o tema atual é claro)."""
+    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF", font=dict(color="#2F382F", family="Outfit, sans-serif"),
                       height=altura, margin=dict(l=10, r=10, t=40, b=10))
-    fig.update_xaxes(gridcolor="#1a4a2a", zerolinecolor="#1a4a2a")
-    fig.update_yaxes(gridcolor="#1a4a2a", zerolinecolor="#1a4a2a")
+    fig.update_xaxes(gridcolor="#E4E6E1", zerolinecolor="#D5D9D2", linecolor="#D5D9D2")
+    fig.update_yaxes(gridcolor="#E4E6E1", zerolinecolor="#D5D9D2", linecolor="#D5D9D2")
     return fig
 
 
@@ -75,7 +76,7 @@ def grafico_posicao(itens: list[dict], titulo: str):
     fig.add_vrect(x0=0, x1=1, fillcolor="#2e7d32", opacity=0.18, line_width=0)
     fig.add_trace(go.Scatter(
         x=pos_plot, y=[p["rotulo"] for p in pts], mode="markers",
-        marker=dict(size=14, color=[CORES_STATUS.get(p["status"], "#607d8b") for p in pts], line=dict(color="#e8f5e9", width=1)),
+        marker=dict(size=14, color=[CORES_STATUS.get(p["status"], "#607d8b") for p in pts], line=dict(color="#FFFFFF", width=1.5)),
         customdata=[[p["valor"], p["vmin"], p["vmax"], p.get("unidade", "")] for p in pts],
         hovertemplate="%{y}<br>%{customdata[0]:.3g} %{customdata[3]}<br>[%{customdata[1]:.3g} – %{customdata[2]:.3g}]<extra></extra>"))
     fig.update_xaxes(range=[-0.7, 1.7], tickvals=[0, 1], ticktext=[tr("lower"), tr("upper")])

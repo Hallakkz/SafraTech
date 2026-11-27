@@ -173,7 +173,7 @@ def _heatmap(ind: pd.DataFrame, decs: list[int]):
             atual = [d, d]
             blocos.append(atual)
     for a, b in blocos:
-        fig.add_shape(type="rect", x0=a - 0.5, x1=b + 0.5, y0=-0.5, y1=len(linhas) - 0.5, line=dict(color="#e8f5e9", width=2, dash="dot"))
+        fig.add_shape(type="rect", x0=a - 0.5, x1=b + 0.5, y0=-0.5, y1=len(linhas) - 0.5, line=dict(color="#E0AE33", width=2.5, dash="dot"))
     fig.update_xaxes(dtick=1, title=tr("pla_dec"))
     fig.update_layout(title=dict(text=f"ZARC — {tr('pla_risk')} (%) · — = {tr('pla_no_ind')}", font=dict(size=13)))
     grafico(layout_escuro(fig, altura=max(230, 46 * len(linhas) + 120)))

@@ -12,7 +12,7 @@ try:
 except ImportError:  # pragma: no cover
     go = None
 
-VERDES = ["#69f0ae", "#b9f6ca", "#e6ee9c"]
+VERDES = ["#1E5631", "#7FA884", "#E0AE33"]
 
 
 def render(usuario: dict, nivel: str) -> None:
@@ -50,7 +50,7 @@ def render(usuario: dict, nivel: str) -> None:
             fig = go.Figure(go.Scatter(x=list(range(1, len(notas) + 1)), y=notas["nota"], mode="lines+markers",
                                        text=notas["titulo"], hovertemplate="%{text}<br>%{y}%<extra></extra>",
                                        line=dict(color=VERDES[0])))
-            fig.add_hline(y=70, line_dash="dot", line_color="#e6ee9c")
+            fig.add_hline(y=70, line_dash="dot", line_color="#E0AE33")
             fig.update_layout(title=dict(text="Evolução das notas (linha pontilhada: 70%)", font=dict(size=13)),
                               xaxis_title="Avaliação nº", yaxis=dict(range=[0, 105], title="%"))
             grafico(layout_escuro(fig, 320))

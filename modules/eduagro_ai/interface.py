@@ -23,7 +23,7 @@ def _testar_ia():
     st.session_state["edu_status_ia"] = ds.obter_cliente().testar_conexao(com_chat=True).__dict__
 
 
-def _perfil() -> dict:
+def _perfil(alvo) -> dict:
     """Perfil de estudante (o SafraTech não possui login; o perfil apenas separa o progresso de cada pessoa)."""
     perfis = {u["nome"] for u in arm.listar_usuarios()} | {arm.PERFIL_PADRAO}
     atual = st.session_state.get("edu_perfil_atual", arm.PERFIL_PADRAO)
@@ -32,10 +32,10 @@ def _perfil() -> dict:
         atual = novo
         st.session_state.pop("edu_perfil", None)
     opcoes = sorted(perfis | {atual})
-    nome = st.sidebar.selectbox("Perfil de estudante", opcoes, index=opcoes.index(atual), key="edu_perfil",
-                                help="O SafraTech não exige login: o perfil só separa o progresso de quem usa este computador.")
+    nome = alvo.selectbox("Perfil de estudante", opcoes, index=opcoes.index(atual), key="edu_perfil",
+                         help="O SafraTech não exige login: o perfil só separa o progresso de quem usa este computador.")
     st.session_state["edu_perfil_atual"] = nome
-    with st.sidebar.expander("➕ Novo perfil", expanded=False):
+    with alvo.expander("➕ Novo perfil", expanded=False):
         novo_nome = st.text_input("Nome do estudante", key="edu_novo_perfil")
         if st.button("Criar perfil", key="edu_criar_perfil") and novo_nome.strip():
             u = arm.obter_ou_criar_usuario(novo_nome)
@@ -52,9 +52,9 @@ def _testar_busca():
         st.session_state["edu_status_busca"] = {"ok": False, "msg": e.mensagem_usuario, "detalhe": e.detalhe}
 
 
-def _status_busca() -> None:
+def _status_busca(alvo) -> None:
     cfg = ws.carregar_config()
-    with st.sidebar.expander("🔗 Busca na internet (Tavily)", expanded=False):
+    with alvo.expander("🔗 Busca na internet (Tavily)", expanded=False):
         st.markdown("🟢 Configurada" if cfg.disponivel else "⚪ Desativada")
         st.caption("O tutor procura primeiro nos bancos do SafraTech e na Biblioteca; a internet só é consultada quando "
                    "nada é encontrado neles (ou quando você pede).")
@@ -70,9 +70,9 @@ def _status_busca() -> None:
             (st.success if s["ok"] else st.error)(s["msg"])
 
 
-def _status_ia() -> None:
+def _status_ia(alvo) -> None:
     cfg = ds.carregar_config()
-    with st.sidebar.expander("🤖 Inteligência artificial (DeepSeek)", expanded=not cfg.configurada):
+    with alvo.expander("🤖 Inteligência artificial (DeepSeek)", expanded=not cfg.configurada):
         if not cfg.configurada:
             st.markdown("🔴 Não configurada")
             st.caption(ds.IANaoConfigurada.mensagem_padrao)
@@ -113,17 +113,24 @@ def render() -> None:
                 'do seu progresso — sempre diferenciando o que vem dos bancos do SafraTech, o que é explicação da IA e o que '
                 'é exemplo hipotético.</p></div>', unsafe_allow_html=True)
 
-    st.sidebar.markdown("---")
-    st.sidebar.markdown("**🎓 EduAgro AI**")
-    usuario = _perfil()
-    nivel = st.sidebar.radio("Seu nível de conhecimento", list(prompts.NIVEIS), key="edu_nivel",
+    # Ajustes do estudo (perfil, nível e conexões) ficam na própria página: a barra lateral guarda só o menu do SafraTech
+    painel = st.container(border=True)
+    with painel:
+        c_perfil, c_nivel = st.columns(2, gap="medium")
+        with c_perfil:
+            usuario = _perfil(st)
+        with c_nivel:
+            nivel = st.radio("Seu nível de conhecimento", list(prompts.NIVEIS), key="edu_nivel", horizontal=True,
                              index=list(prompts.NIVEIS).index(usuario.get("nivel", "Iniciante"))
                              if usuario.get("nivel") in prompts.NIVEIS else 0)
-    if nivel != usuario.get("nivel"):
-        arm.definir_nivel(usuario["id"], nivel)
-        usuario["nivel"] = nivel
-    _status_ia()
-    _status_busca()
+        if nivel != usuario.get("nivel"):
+            arm.definir_nivel(usuario["id"], nivel)
+            usuario["nivel"] = nivel
+        c_ia, c_busca = st.columns(2, gap="medium")
+        with c_ia:
+            _status_ia(st)
+        with c_busca:
+            _status_busca(st)
 
     secao = st.radio("Área do EduAgro", list(range(len(SECOES))), format_func=lambda i: SECOES[i], horizontal=True,
                      key="edu_secao", label_visibility="collapsed")

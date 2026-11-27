@@ -266,7 +266,7 @@ def _grafico_peso(res, e):
     except ImportError:  # pragma: no cover
         return
     fig = go.Figure()
-    cores = {"conservador": "#ef6c00", "intermediario": "#81c784", "otimista": "#69f0ae"}
+    cores = {"conservador": "#EF8A2B", "intermediario": "#E0AE33", "otimista": "#1E5631"}
     for r in res:
         fig.add_trace(go.Scatter(x=[0, e.dias], y=[e.peso_atual_kg, r.peso_projetado_cab_kg], mode="lines+markers",
                                  name=calc.TIPOS_CENARIO[r.cenario.tipo], line=dict(color=cores[r.cenario.tipo])))

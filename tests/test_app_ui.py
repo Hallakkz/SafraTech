@@ -27,11 +27,12 @@ def _texto_pdf(dados: bytes) -> str:
 def _menus():
     arv = ast.parse(Path(MAIN).read_text(encoding="utf-8"))
     return {n.targets[0].id: ast.literal_eval(n.value) for n in ast.walk(arv)
-            if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("MENU_AGRICULTURA", "MENU_PECUARIA")}
+            if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("MENU_PRINCIPAL", "MENU_AGRICULTURA", "MENU_PECUARIA")}
 
 
 def agricultura(pagina: int = 0, valores=None) -> AppSimulado:
     app = AppSimulado(valores=valores).executar(MAIN)
+    app.interagir(MAIN, "nav_principal", 1)                # menu lateral: Agricultura
     if pagina:
         app.interagir(MAIN, "nav_agricultura", pagina)
     return app
@@ -39,7 +40,7 @@ def agricultura(pagina: int = 0, valores=None) -> AppSimulado:
 
 def pecuaria(pagina: int = 0) -> AppSimulado:
     app = AppSimulado().executar(MAIN)
-    app.interagir(MAIN, "nav_agricultura", 3)
+    app.interagir(MAIN, "nav_principal", 2)                # menu lateral: Pecuária
     if pagina:
         app.interagir(MAIN, "nav_pecuaria", pagina)
     return app
@@ -50,10 +51,48 @@ def pecuaria(pagina: int = 0) -> AppSimulado:
 # =====================================================================================================
 def test_menus_na_ordem_pedida():
     m = _menus()
-    assert m["MENU_AGRICULTURA"] == ["🧪 Diagnóstico do Solo", "🍃 Diagnóstico Nutricional", "🗓️ Simulação de Plantio", "🐂 Pecuária",
-                                     "🎓 EduAgro AI"]
-    assert m["MENU_PECUARIA"] == ["💵 Análise de Viabilidade de Compra", "📈 Diagnóstico de Desempenho do Rebanho",
-                                  "📊 Simulador de Rentabilidade", "🌱 Agricultura"]
+    assert m["MENU_PRINCIPAL"] == ["Início", "Agricultura", "Pecuária", "EduAgro IA", "Dados"]
+    assert m["MENU_AGRICULTURA"] == ["Diagnóstico do Solo", "Diagnóstico Nutricional", "Simulação de Plantio"]
+    assert m["MENU_PECUARIA"] == ["Análise de Viabilidade de Compra", "Diagnóstico de Desempenho do Rebanho",
+                                  "Simulador de Rentabilidade"]
+
+
+def test_app_abre_na_tela_inicial_com_os_quatro_cartoes():
+    app = AppSimulado().executar(MAIN)
+    assert [w for w in app.widgets if w[2] == "nav_principal"][0][3] == [0, 1, 2, 3, 4]
+    html = " ".join(app.textos("markdown"))
+    for trecho in ("Olá!", "Bem-vindo ao SafraTech", "Tecnologia no campo", "produção no futuro.",
+                   "Diagnostique e planeje<br>suas lavouras", "Avalie e cuide do<br>seu rebanho",
+                   "Aprenda e tire suas<br>dúvidas", "Acompanhe seus<br>resultados", "Mais conhecimento. Mais produtividade."):
+        assert trecho in html, trecho
+    botoes = [w[2] for w in app.widgets if w[0] == "button"]
+    assert botoes == ["abrir_agricultura", "abrir_pecuaria", "abrir_eduagro", "abrir_dados"]
+    assert not app.textos("error") and not app.textos("header")      # a tela inicial não abre nenhum módulo
+    assert not any(w[2] in ("nav_agricultura", "nav_pecuaria") for w in app.widgets)
+
+
+@pytest.mark.parametrize("botao,destino,submenu", [("abrir_agricultura", 1, "nav_agricultura"), ("abrir_pecuaria", 2, "nav_pecuaria"),
+                                                   ("abrir_dados", 4, None)])
+def test_cartoes_da_tela_inicial_abrem_o_modulo(botao, destino, submenu):
+    app = AppSimulado().executar(MAIN, botoes={botao})
+    assert app.session_state["nav_principal"] == destino
+    app.executar(MAIN)
+    if submenu:
+        assert [w for w in app.widgets if w[2] == submenu][0][3] == [0, 1, 2]
+
+
+def test_tela_inicial_usa_a_foto_do_banner():
+    from utils import tema
+    assert tema.BANNER.exists() and tema._banner_base64()
+    assert "data:image/jpeg;base64," in tema.css_global()
+
+
+def test_menu_lateral_somente_com_os_cinco_itens():
+    app = AppSimulado().executar(MAIN)
+    na_lateral = [w for w in app.widgets if w[2] == "nav_principal"]
+    assert len(na_lateral) == 1
+    texto = Path(MAIN).read_text(encoding="utf-8")
+    assert "st.sidebar.expander" not in texto and "Configurações" not in texto and "login" not in texto.lower()
 
 
 @pytest.mark.parametrize("idx,cabecalho", [(0, "Diagnóstico do Solo"), (1, "Diagnóstico Nutricional"), (2, "Simulação de Plantio")])
@@ -62,15 +101,14 @@ def test_paginas_agricolas_iniciam_sem_erro(bancos, idx, cabecalho):
     assert not app.textos("error")
     assert app.contem(cabecalho, "header")
     menu = [w for w in app.widgets if w[2] == "nav_agricultura"][0]
-    assert menu[3] == [0, 1, 2, 3, 4]
+    assert menu[3] == [0, 1, 2]
 
 
 def test_clicar_em_pecuaria_troca_a_navegacao(bancos):
     app = agricultura(1)
-    app.interagir(MAIN, "nav_agricultura", 3)
-    assert app.session_state["area"] == "pecuaria"
+    app.interagir(MAIN, "nav_principal", 2)
     assert not [w for w in app.widgets if w[2] == "nav_agricultura"]
-    assert [w for w in app.widgets if w[2] == "nav_pecuaria"][0][3] == [0, 1, 2, 3]
+    assert [w for w in app.widgets if w[2] == "nav_pecuaria"][0][3] == [0, 1, 2]
     assert app.contem("Análise de Viabilidade de Compra", "header") and not app.textos("error")
 
 
@@ -84,12 +122,11 @@ def test_paginas_de_pecuaria_iniciam_sem_erro(bancos, idx, cabecalho):
 
 def test_voltar_para_agricultura_mantem_a_ultima_pagina(bancos):
     app = agricultura(2)                                   # Simulação de Plantio
-    app.interagir(MAIN, "nav_agricultura", 3)              # Pecuária
+    app.interagir(MAIN, "nav_principal", 2)                # Pecuária
     app.interagir(MAIN, "nav_pecuaria", 1)                 # Desempenho
-    app.interagir(MAIN, "nav_pecuaria", 3)                 # 🌱 Agricultura
-    assert app.session_state["area"] == "agricultura"
+    app.interagir(MAIN, "nav_principal", 1)                # Agricultura
     assert app.contem("Simulação de Plantio", "header")
-    app.interagir(MAIN, "nav_agricultura", 3)              # de volta à Pecuária: lembra o Desempenho
+    app.interagir(MAIN, "nav_principal", 2)                # de volta à Pecuária: lembra o Desempenho
     assert app.contem("Diagnóstico de Desempenho do Rebanho", "header")
 
 
@@ -143,8 +180,14 @@ def test_interface_somente_em_portugues(bancos, area, idx):
 # =====================================================================================================
 # Conexões e status dos bancos
 # =====================================================================================================
+def dados() -> AppSimulado:
+    app = AppSimulado().executar(MAIN)
+    app.interagir(MAIN, "nav_principal", 4)                # menu lateral: Dados
+    return app
+
+
 def test_painel_de_status_lista_os_seis_bancos(bancos):
-    app = agricultura()
+    app = dados()
     for nome in ("solo_database", "nutricao_database", "plantio_database", "pecuaria_compra_database",
                  "pecuaria_desempenho_database", "pecuaria_rentabilidade_database"):
         assert any(nome in t and "conectado" in t for t in app.textos("markdown")), nome
@@ -158,7 +201,7 @@ def test_status_individual_quando_um_banco_pecuario_cai(bancos):
             raise BancoIndisponivel("conexão recusada")
         return psql_executor.executar(chave, sql, params)
     connections.definir_executor_externo(executor)
-    app = agricultura()
+    app = dados()
     linhas = app.textos("markdown")
     assert any("pecuaria_desempenho_database" in t and "indisponível" in t for t in linhas)
     assert any("pecuaria_compra_database" in t and "conectado" in t for t in linhas)
@@ -198,7 +241,7 @@ def test_falha_de_banco_agricola_nao_afeta_pecuaria(bancos):
     assert app.contem("solo_database", "error")
     app.interagir(MAIN, "nav_agricultura", 1)
     assert not app.textos("error") and app.contem("Diagnóstico Nutricional", "header")
-    app.interagir(MAIN, "nav_agricultura", 3)
+    app.interagir(MAIN, "nav_principal", 2)
     assert not app.textos("error") and app.contem("Análise de Viabilidade de Compra", "header")
 
 
@@ -224,7 +267,7 @@ def test_solo_fluxo_completo_e_pdf(bancos):
     v = {"solo_cultura": "Soja", "solo_textura": "Textura argilosa", "solo_argila": 40.0,
          "solo_bioma": "sim", "solo_sistema": "sequeiro", "solo_m_ph": "ph_agua", "solo_m_p": "p_mehlich", "solo_m_k": "k_mehlich",
          "solo_v_ph": 5.8, "solo_v_p": 3.0, "solo_v_k": 0.1536, "solo_u_k": "cmolc/dm³", "solo_v_ca": 30.0, "solo_u_ca": "mmolc/dm³",
-         "solo_v_n": 10.0}
+         "solo_v_n": 10.0, "nav_principal": 1}
     app = AppSimulado(valores=v).executar(MAIN, botoes={"Gerar diagnóstico"})
     assert not app.textos("error")
     assert app.contem("não emite recomendação de calagem", "info")
@@ -239,12 +282,12 @@ def test_solo_fluxo_completo_e_pdf(bancos):
 
 
 def test_solo_sem_valores_avisa(bancos):
-    app = AppSimulado().executar(MAIN, botoes={"Gerar diagnóstico"})
+    app = AppSimulado(valores={"nav_principal": 1}).executar(MAIN, botoes={"Gerar diagnóstico"})
     assert app.contem("Informe ao menos um valor", "warning")
 
 
 def test_solo_valor_impossivel_bloqueado(bancos):
-    app = AppSimulado(valores={"solo_v_v": 130.0}).executar(MAIN, botoes={"Gerar diagnóstico"})
+    app = AppSimulado(valores={"solo_v_v": 130.0, "nav_principal": 1}).executar(MAIN, botoes={"Gerar diagnóstico"})
     assert app.contem("Valor inválido", "error")
 
 

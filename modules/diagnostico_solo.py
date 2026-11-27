@@ -66,7 +66,7 @@ def _campo(col, chave: str, rotulo: str):
         u = b.selectbox(tr("unit"), unidades, key=f"solo_u_{chave}")
     else:
         u = unidades[0]
-        b.markdown(f"<div style='padding-top:2.1rem;color:#81c784;font-size:0.85rem'>{u}</div>", unsafe_allow_html=True)
+        b.markdown(f"<div style='padding-top:2.1rem;color:#5B625B;font-size:0.85rem'>{u}</div>", unsafe_allow_html=True)
     return v, u
 
 

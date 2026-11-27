@@ -146,7 +146,7 @@ def api_web(monkeypatch, edu_dados):
 
 def _tutor():
     app = AppSimulado().executar(MAIN)
-    app.interagir(MAIN, "nav_agricultura", 4)
+    app.interagir(MAIN, "nav_principal", 3)
     return app
 
 

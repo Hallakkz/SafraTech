@@ -59,7 +59,7 @@ def api(monkeypatch, edu_dados):
 
 def eduagro(secao: int = 0, valores=None) -> AppSimulado:
     app = AppSimulado(valores=valores).executar(MAIN)
-    app.interagir(MAIN, "nav_agricultura", 4)
+    app.interagir(MAIN, "nav_principal", 3)                # menu lateral: EduAgro IA
     if secao:
         app.interagir(MAIN, "edu_secao", secao)
     return app
@@ -68,21 +68,20 @@ def eduagro(secao: int = 0, valores=None) -> AppSimulado:
 def _menus():
     arv = ast.parse(Path(MAIN).read_text(encoding="utf-8"))
     return {n.targets[0].id: ast.literal_eval(n.value) for n in ast.walk(arv)
-            if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("MENU_AGRICULTURA", "MENU_PECUARIA")}
+            if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("MENU_PRINCIPAL", "MENU_AGRICULTURA", "MENU_PECUARIA")}
 
 
 # ---------------------------------------------------------------- menu e estrutura
 def test_menu_principal_com_cinco_modulos():
     m = _menus()
-    assert m["MENU_AGRICULTURA"] == ["🧪 Diagnóstico do Solo", "🍃 Diagnóstico Nutricional", "🗓️ Simulação de Plantio",
-                                     "🐂 Pecuária", "🎓 EduAgro AI"]
-    assert "🌱 Agricultura" in m["MENU_PECUARIA"] and len(m["MENU_PECUARIA"]) == 4
-    assert not any("Recomenda" in x or "Idioma" in x for x in m["MENU_AGRICULTURA"])
+    assert m["MENU_PRINCIPAL"] == ["Início", "Agricultura", "Pecuária", "EduAgro IA", "Dados"]
+    assert len(m["MENU_AGRICULTURA"]) == 3 and len(m["MENU_PECUARIA"]) == 3
+    assert not any("Recomenda" in x or "Idioma" in x for x in m["MENU_PRINCIPAL"] + m["MENU_AGRICULTURA"])
 
 
 def test_destaque_visual_e_estrutura_modular():
     texto = Path(MAIN).read_text(encoding="utf-8")
-    assert "CSS_MENU_DESTAQUE" in texto and "eduagro.render()" in texto
+    assert "EduAgro IA" in texto and "eduagro.render()" in texto
     pasta = RAIZ / "modules" / "eduagro_ai"
     for nome in ("__init__.py", "interface.py", "tutor.py", "cursos.py", "biblioteca.py", "avaliacoes.py", "progresso.py",
                  "deepseek_client.py", "knowledge_retrieval.py", "prompts.py"):
@@ -95,7 +94,7 @@ def test_eduagro_abre_com_as_cinco_areas(bancos, api):
     assert app.contem("EduAgro AI — o tutor inteligente", "header") and not app.textos("error")
     nav = [w for w in app.widgets if w[2] == "edu_secao"][0]
     assert nav[3] == [0, 1, 2]
-    menu = [w for w in app.widgets if w[2] == "nav_agricultura"][0]
+    menu = [w for w in app.widgets if w[2] == "nav_principal"][0]
     assert menu[3] == [0, 1, 2, 3, 4]
     for secao in range(3):
         app.interagir(MAIN, "edu_secao", secao)
@@ -116,12 +115,12 @@ def test_interface_do_eduagro_em_portugues(bancos, api):
 
 def test_outros_modulos_continuam_funcionando_depois_do_eduagro(bancos, api):
     app = eduagro(1)
-    app.interagir(MAIN, "nav_agricultura", 0)
+    app.interagir(MAIN, "nav_principal", 1)
     assert app.contem("Diagnóstico do Solo", "header") and not app.textos("error")
-    app.interagir(MAIN, "nav_agricultura", 3)
-    assert app.session_state["area"] == "pecuaria" and app.contem("Análise de Viabilidade de Compra", "header")
-    app.interagir(MAIN, "nav_pecuaria", 3)
-    assert app.session_state["area"] == "agricultura"
+    app.interagir(MAIN, "nav_principal", 2)
+    assert app.contem("Análise de Viabilidade de Compra", "header") and not app.textos("error")
+    app.interagir(MAIN, "nav_principal", 0)
+    assert app.contem("Olá!", "markdown") and not app.textos("error")
 
 
 # ---------------------------------------------------------------- tutor

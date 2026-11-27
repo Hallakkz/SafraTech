@@ -128,7 +128,7 @@ def pq_nome(banco: str) -> str:
 def card_veredito(chave: str, titulo: str, texto_html: str):
     cor = CORES_VEREDITO.get(chave, "#607d8b")
     st.markdown(f'<div class="st-card" style="border-left:6px solid {cor}"><h4>{titulo}</h4>'
-                f'<div style="color:#e8f5e9;font-size:0.95rem">{texto_html}</div></div>', unsafe_allow_html=True)
+                f'<div style="color:#2F382F;font-size:0.95rem">{texto_html}</div></div>', unsafe_allow_html=True)
 
 
 def chip_status(chave: str) -> str:
@@ -353,7 +353,7 @@ def grafico_barras(categorias: Sequence[str], series: dict, titulo: str, eixo_y:
     if go is None:
         tabela(pd.DataFrame({"categoria": categorias, **series}))
         return
-    cores = ["#69f0ae", "#ef6c00", "#81c784", "#4fc3f7", "#c62828"]
+    cores = ["#1E5631", "#E0AE33", "#7FA884", "#4C88B0", "#C62828"]
     fig = go.Figure()
     for i, (nome, valores) in enumerate(series.items()):
         fig.add_trace(go.Bar(name=nome, x=list(categorias), y=list(valores), marker_color=cores[i % len(cores)]))
